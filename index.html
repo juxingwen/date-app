@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>约会邀请</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #ffeef8 0%, #ffd6e8 30%, #ffcce0 60%, #ffe0f0 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Floating hearts background */
+.hearts-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.heart-float { position: absolute; animation: floatUp 6s ease-in infinite; opacity: 0.3; font-size: 24px; }
+@keyframes floatUp {
+  0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.3; }
+  90% { opacity: 0.3; }
+  100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+}
+
+/* Main card */
+.card {
+  position: relative; z-index: 1;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-radius: 28px; padding: 36px 28px;
+  max-width: 400px; width: 90vw; text-align: center;
+  box-shadow: 0 20px 60px rgba(255, 105, 135, 0.25), 0 4px 16px rgba(255, 105, 135, 0.1);
+  transition: all 0.3s ease;
+  border: 2px solid rgba(255, 150, 170, 0.3);
+}
+
+.emoji-big { font-size: 64px; animation: pulse 2s ease-in-out infinite; display: block; }
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+@keyframes bounceIn {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.title { font-size: 26px; font-weight: 800; color: #e75480; margin: 12px 0 4px; }
+.subtitle { font-size: 15px; color: #d48295; margin-bottom: 20px; line-height: 1.6; }
+
+/* Buttons */
+.btn-group { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+.btn {
+  border: none; border-radius: 50px; padding: 14px 40px;
+  font-size: 17px; font-weight: 700; cursor: pointer;
+  transition: all 0.25s ease; position: relative;
+  touch-action: manipulation;
+}
+.btn-yes {
+  background: linear-gradient(135deg, #ff6b8a, #ff4070); color: #fff;
+  box-shadow: 0 8px 24px rgba(255, 64, 112, 0.4);
+}
+.btn-yes:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(255, 64, 112, 0.5); }
+.btn-yes:active { transform: scale(0.95); }
+.btn-no {
+  background: #fff; color: #c0c0c0;
+  border: 2px solid #e8e8e8; transition: all 0.1s ease;
+}
+
+/* Date picker */
+.date-input-wrapper { margin: 0 auto 16px; max-width: 260px; }
+.date-input-wrapper label { display: block; font-size: 13px; color: #c08090; font-weight: 600; margin-bottom: 6px; text-align: left; }
+.date-input {
+  width: 100%; padding: 12px 16px; border-radius: 50px;
+  border: 2px solid #ffccd5; background: #fff; color: #e75480;
+  font-size: 15px; font-weight: 600; text-align: center;
+  outline: none; cursor: pointer; font-family: inherit; transition: all 0.2s ease;
+  -webkit-appearance: none;
+}
+.date-input:focus { border-color: #ff4070; box-shadow: 0 0 0 4px rgba(255, 64, 112, 0.1); }
+.date-input::-webkit-calendar-picker-indicator { filter: invert(0.5) sepia(1) saturate(5) hue-rotate(310deg); cursor: pointer; }
+
+/* Time slots */
+.time-section-label { font-size: 13px; color: #c08090; font-weight: 600; margin-bottom: 6px; text-align: left; padding-left: 4px; }
+.time-options { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 4px 0 12px; }
+.time-chip {
+  padding: 10px 20px; border-radius: 50px; border: 2px solid #ffccd5;
+  background: #fff; color: #e75480; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s ease;
+}
+.time-chip:hover, .time-chip.selected {
+  background: linear-gradient(135deg, #ff6b8a, #ff4070); color: #fff;
+  border-color: transparent; box-shadow: 0 4px 14px rgba(255, 64, 112, 0.35);
+}
+
+/* Food grid */
+.food-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 6px; }
+.food-item {
+  background: #fff; border: 2px solid #ffccd5; border-radius: 16px;
+  padding: 12px 4px; cursor: pointer; transition: all 0.2s ease;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.food-item:hover, .food-item.selected {
+  background: #fff5f8; border-color: #ff4070; transform: scale(1.05);
+  box-shadow: 0 4px 16px rgba(255, 64, 112, 0.2);
+}
+.food-emoji { font-size: 36px; }
+.food-name { font-size: 12px; color: #888; font-weight: 600; }
+
+/* Step dots */
+.step-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 16px; }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffccd5; transition: all 0.3s ease; }
+.step-dot.active { background: #ff4070; width: 24px; border-radius: 50px; }
+.step-dot.done { background: #ff7090; }
+
+/* Success page */
+.success-hearts { font-size: 48px; animation: bounceIn 0.6s ease; }
+.celebration { animation: bounceIn 0.6s ease; }
+.summary-box {
+  background: #fff5f8; border-radius: 16px; padding: 16px; margin: 12px 0;
+  text-align: left; font-size: 14px; color: #666; line-height: 1.8;
+}
+.summary-box span { color: #e75480; font-weight: 700; }
+
+/* Loading spinner */
+.spinner {
+  display: inline-block; width: 20px; height: 20px;
+  border: 3px solid rgba(255,255,255,0.3); border-top-color: #fff;
+  border-radius: 50%; animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Toast */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: #ff4070; color: #fff; padding: 12px 24px;
+  border-radius: 50px; font-size: 14px; font-weight: 600;
+  z-index: 100; box-shadow: 0 8px 24px rgba(255,64,112,0.4);
+  animation: slideDown 0.3s ease;
+}
+@keyframes slideDown { from { transform: translateX(-50%) translateY(-60px); opacity: 0; } }
+
+#confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+@media (max-width: 400px) {
+  .card { padding: 24px 18px; border-radius: 22px; }
+  .title { font-size: 22px; }
+  .emoji-big { font-size: 48px; }
+  .btn { padding: 12px 30px; font-size: 15px; }
+  .food-emoji { font-size: 28px; }
+  .food-name { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<div class="hearts-bg" id="heartsBg"></div>
+<canvas id="confetti-canvas"></canvas>
+<div class="card" id="card"></div>
+
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<script>
+// ============================================================
+// 🔧 配置区 —— 部署前填写下面两项
+// ============================================================
+const SUPABASE_URL = 'https://dkrgcoxqxprhcdwavnei.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_yznBG1oSKlp2p5HqNvlu7g_-68fPnNu';
+const SCT_SENDKEY = '';                          // Server酱 SendKey（可选，用于微信通知）
+// ============================================================
+
+// 发送 toast 提示
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ========== Floating hearts ==========
+(function initHearts() {
+  const bg = document.getElementById('heartsBg');
+  const emojis = ['💕','💖','💗','💝','🌸','🩷','✨','💘'];
+  for (let i = 0; i < 15; i++) {
+    const span = document.createElement('span');
+    span.className = 'heart-float';
+    span.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    span.style.left = Math.random() * 100 + '%';
+    span.style.animationDelay = Math.random() * 6 + 's';
+    span.style.animationDuration = (5 + Math.random() * 7) + 's';
+    span.style.fontSize = (16 + Math.random() * 28) + 'px';
+    bg.appendChild(span);
+  }
+})();
+
+// ========== Confetti ==========
+const canvas = document.getElementById('confetti-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [], animId = null;
+
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+function spawnConfetti() {
+  resizeCanvas(); particles = [];
+  const colors = ['#ff6b8a','#ff4070','#ffb0c0','#ffd6e8','#ffe0ec','#ff85a0','#ffccd5','#fff'];
+  for (let i = 0; i < 120; i++) {
+    particles.push({
+      x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height,
+      w: 6 + Math.random() * 10, h: 4 + Math.random() * 8,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4,
+      rot: Math.random() * 360, rv: (Math.random() - 0.5) * 10, life: 1
+    });
+  }
+  if (!animId) {
+    (function loop() {
+      animId = requestAnimationFrame(loop);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = 0;
+      for (const p of particles) {
+        if (p.life <= 0) continue; alive++;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.rot += p.rv; p.life -= 0.006;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180);
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); ctx.restore();
+      }
+      if (alive === 0 && particles.length > 0) { cancelAnimationFrame(animId); animId = null; }
+    })();
+  }
+}
+
+// ========== Supabase ==========
+function getSupabase() {
+  if (SUPABASE_URL === 'YOUR_SUPABASE_URL') return null;
+  return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+async function submitResponse(data) {
+  const sb = getSupabase();
+  if (!sb) { console.log('Supabase 未配置，跳过提交'); return false; }
+  const { error } = await sb.from('date_responses').insert([data]);
+  if (error) { console.error('提交失败:', error); return false; }
+  return true;
+}
+
+async function sendWechatNotification(data) {
+  if (!SCT_SENDKEY) { console.log('Server酱未配置，跳过微信通知'); return; }
+  try {
+    await fetch(`https://sctapi.ftqq.com/${SCT_SENDKEY}.send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: '💕 约会回复来啦！',
+        desp: `## 💌 新的约会回复\n\n` +
+          `📅 **日期**：${data.selected_date}\n\n` +
+          `⏰ **时间**：${data.time_slot}\n\n` +
+          `🍽️ **美食**：${data.food_emoji} ${data.food_name}\n\n` +
+          `🕐 提交时间：${new Date().toLocaleString('zh-CN')}`
+      })
+    });
+    console.log('微信通知已发送');
+  } catch (e) { console.error('微信通知发送失败:', e); }
+}
+
+// ========== State ==========
+const state = { step: 0, selectedDate: '', selectedTimeSlot: null, selectedFood: null, submitting: false };
+const card = document.getElementById('card');
+
+const timeSlots = ['☀️ 上午 10:00 - 12:00', '🌤️ 下午 1:00 - 3:00', '🌅 傍晚 5:00 - 7:00', '🌙 晚上 7:00 - 9:00'];
+const foods = [
+  { emoji: '🍣', name: '日料' }, { emoji: '🥩', name: '牛排' }, { emoji: '🍕', name: '披萨' },
+  { emoji: '🍜', name: '拉面' }, { emoji: '🦞', name: '小龙虾' }, { emoji: '🧁', name: '甜品' },
+  { emoji: '🍲', name: '火锅' }, { emoji: '🍔', name: '汉堡' }, { emoji: '🥗', name: '轻食' },
+];
+
+// ========== No button dodge ==========
+function dodgeNoBtn(el) {
+  if (!el) return;
+  const cardRect = card.getBoundingClientRect();
+  const btnRect = el.getBoundingClientRect();
+  const maxX = cardRect.width - btnRect.width - 20;
+  const maxY = 300;
+  const curX = parseFloat(el.style.left) || 0;
+  const curY = parseFloat(el.style.top) || 0;
+  let newX, newY;
+  do {
+    newX = (Math.random() - 0.5) * Math.min(maxX, 200);
+    newY = (Math.random() - 0.5) * Math.min(maxY, 120);
+  } while (Math.abs(newX - curX) < 30 && Math.abs(newY - curY) < 30);
+  el.style.transform = `translate(${newX}px, ${newY}px)`;
+  el.style.transition = 'transform 0.12s ease-out';
+}
+
+function attachDodge(el) {
+  el.addEventListener('mouseenter', () => dodgeNoBtn(el));
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); dodgeNoBtn(el); }, { passive: false });
+  el.addEventListener('click', (e) => { e.preventDefault(); dodgeNoBtn(el); });
+}
+
+// ========== Render ==========
+function render() {
+  let html = '';
+  const dots = [0, 1, 2, 3].map(i => {
+    if (i < state.step) return '<span class="step-dot done"></span>';
+    if (i === state.step) return '<span class="step-dot active"></span>';
+    return '<span class="step-dot"></span>';
+  }).join('');
+
+  if (state.step === 0) {
+    html = `
+      <span class="emoji-big">💌</span>
+      <div class="title">偷偷问你一件事...</div>
+      <div class="subtitle">想你好久了<br>下周可以和我约会吗？👉👈</div>
+      <div class="btn-group" style="position:relative;">
+        <button class="btn btn-yes" id="btnYes0">🥰 好呀！</button>
+        <button class="btn btn-no" id="btnNo" style="position:relative;">😅 不要</button>
+      </div>`;
+  } else if (state.step === 1) {
+    const today = new Date().toISOString().split('T')[0];
+    html = `
+      ${dots}
+      <span class="emoji-big">📅</span>
+      <div class="title">选个时间吧</div>
+      <div class="subtitle">哪天有空见面呀~</div>
+      <div class="date-input-wrapper">
+        <label>📆 约会日期</label>
+        <input type="date" class="date-input" id="dateInput" min="${today}" value="${state.selectedDate}">
+      </div>
+      <div class="time-section-label">⏰ 时间段</div>
+      <div class="time-options">
+        ${timeSlots.map((t, i) => `<button class="time-chip${state.selectedTimeSlot === i ? ' selected' : ''}" data-time="${i}">${t}</button>`).join('')}
+      </div>
+      <button class="btn btn-yes" id="btnNext1" style="margin-top:12px;${!state.selectedDate || state.selectedTimeSlot === null ? 'opacity:0.4;pointer-events:none;' : ''}">下一步 💕</button>`;
+  } else if (state.step === 2) {
+    html = `
+      ${dots}
+      <span class="emoji-big">🍽️</span>
+      <div class="title">想吃什么呢</div>
+      <div class="subtitle">选一个你最想吃的~</div>
+      <div class="food-grid">
+        ${foods.map((f, i) => `<div class="food-item${state.selectedFood === i ? ' selected' : ''}" data-food="${i}">
+          <span class="food-emoji">${f.emoji}</span>
+          <span class="food-name">${f.name}</span>
+        </div>`).join('')}
+      </div>
+      <button class="btn btn-yes" id="btnNext2" style="margin-top:12px;${state.selectedFood === null ? 'opacity:0.4;pointer-events:none;' : ''}">${state.submitting ? '<span class="spinner"></span>' : '确认预约 💝'}</button>`;
+  } else if (state.step === 3) {
+    spawnConfetti();
+    const sbConfigured = SUPABASE_URL !== 'YOUR_SUPABASE_URL';
+    html = `
+      <div class="celebration">
+        <div class="success-hearts">💖</div>
+        <div class="title" style="font-size:24px;">约会已预约成功！</div>
+        <div class="subtitle" style="margin-bottom:8px;">${sbConfigured ? '已经通知对方啦~ 🥺💕' : '截图发给Ta吧~ 🥺💕'}</div>
+        <div class="summary-box">
+          📅 <span>日期：</span>${state.selectedDate}<br>
+          ⏰ <span>时间：</span>${timeSlots[state.selectedTimeSlot].replace(/^[^\s]+\s/, '')}<br>
+          🍽️ <span>美食：</span>${foods[state.selectedFood].emoji} ${foods[state.selectedFood].name}<br>
+          💕 <span>状态：</span>等不及要见你了~
+        </div>
+        <div style="font-size:12px;color:#bbb;margin-top:8px;">记得穿好看点哦~ ✨</div>
+      </div>`;
+  }
+
+  card.innerHTML = html;
+
+  // Attach listeners
+  if (state.step === 0) {
+    document.getElementById('btnYes0').addEventListener('click', () => { state.step = 1; render(); });
+    attachDodge(document.getElementById('btnNo'));
+  } else if (state.step === 1) {
+    const dateInput = document.getElementById('dateInput');
+    dateInput.addEventListener('change', () => { state.selectedDate = dateInput.value; render(); });
+    document.querySelectorAll('.time-chip').forEach(chip => {
+      chip.addEventListener('click', () => { state.selectedTimeSlot = parseInt(chip.dataset.time); render(); });
+    });
+    if (state.selectedDate && state.selectedTimeSlot !== null) {
+      document.getElementById('btnNext1').addEventListener('click', () => { state.step = 2; render(); });
+    }
+  } else if (state.step === 2) {
+    document.querySelectorAll('.food-item').forEach(item => {
+      item.addEventListener('click', () => { state.selectedFood = parseInt(item.dataset.food); render(); });
+    });
+    if (state.selectedFood !== null) {
+      document.getElementById('btnNext2').addEventListener('click', async () => {
+        if (state.submitting) return;
+        state.submitting = true;
+        render();
+
+        const food = foods[state.selectedFood];
+        const responseData = {
+          selected_date: state.selectedDate,
+          time_slot: timeSlots[state.selectedTimeSlot],
+          food_name: food.name,
+          food_emoji: food.emoji
+        };
+
+        const ok = await submitResponse(responseData);
+        if (!ok && SUPABASE_URL !== 'YOUR_SUPABASE_URL') {
+          showToast('⚠️ 提交失败，请截图发给对方');
+        }
+        await sendWechatNotification(responseData);
+        state.step = 3;
+        state.submitting = false;
+        render();
+      });
+    }
+  }
+
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'slideUp 0.35s ease';
+}
+
+render();
+</script>
+</body>
+</html>
